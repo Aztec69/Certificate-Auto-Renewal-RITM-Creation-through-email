@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<unload unload_date="2026-12-15 22:42:38">
+<sysauto_script action="INSERT_OR_UPDATE">
+<active>true</active>
+<advanced>true</advanced>
+<business_calendar display_value=""/>
+<condition/>
+<conditional>false</conditional>
+<entered_run_end/>
+<entered_run_start/>
+<entered_time>1970-01-01 00:00:00</entered_time>
+<max_drift/>
+<name>Reminder Certificate Notification</name>
+<offset/>
+<offset_type>0</offset_type>
+<repeat_every/>
+<run_as display_value="System Administrator">6816f79cc0a8016401c5a33be04be441</run_as>
+<run_as_tz/>
+<run_dayofmonth>1</run_dayofmonth>
+<run_dayofweek>1</run_dayofweek>
+<run_daysofweek/>
+<run_end/>
+<run_month>1</run_month>
+<run_period>1970-01-01 00:01:00</run_period>
+<run_start>2026-12-15 22:17:09</run_start>
+<run_time>1970-01-01 08:00:00</run_time>
+<run_type>periodically</run_type>
+<run_weekinmonth>1</run_weekinmonth>
+<script><![CDATA[var gr = new GlideRecord('u_certificate_management');
+
+// Ignore already renewed certificates
+gr.addQuery('u_renewed', false);
+
+gr.query();
+
+var now = new GlideDateTime();
+
+while (gr.next()) {
+
+    var validTill = new GlideDateTime(gr.u_valid_till);
+
+    // Additional emails only
+    var recipients = '';
+
+    if (!gs.nil(gr.u_additional_emails))
+        recipients = gr.u_additional_emails.toString();
+
+    // Skip if no recipients
+    if (gs.nil(recipients))
+        continue;
+
+    var diff = validTill.getNumericValue() - now.getNumericValue();
+
+    // ==========================================
+    // 15 MINUTE REMINDER
+    // ==========================================
+
+    if (
+        diff <= 900000 &&
+        diff > 840000 &&
+        !gr.u_reminder_15_sent
+    ) {
+
+        gs.eventQueue(
+            'certificate.expiry.notification',
+            gr,
+            recipients,
+            '15'
+        );
+
+        gr.u_reminder_15_sent = true;
+        gr.update();
+
+        continue;
+    }
+
+    // ==========================================
+    // 10 MINUTE REMINDER
+    // ==========================================
+
+    if (
+        diff <= 600000 &&
+        diff > 540000 &&
+        !gr.u_reminder_10_sent
+    ) {
+
+        gs.eventQueue(
+            'certificate.expiry.notification',
+            gr,
+            recipients,
+            '10'
+        );
+
+        gr.u_reminder_10_sent = true;
+        gr.update();
+
+        continue;
+    }
+
+    // ==========================================
+    // 5 MINUTE REMINDER
+    // ==========================================
+
+    if (
+        diff <= 300000 &&
+        diff > 240000 &&
+        !gr.u_reminder_5_sent
+    ) {
+
+        gs.eventQueue(
+            'certificate.expiry.notification',
+            gr,
+            recipients,
+            '5'
+        );
+
+        gr.u_reminder_5_sent = true;
+        gr.update();
+
+        continue;
+    }
+
+    // ==========================================
+    // EXPIRED NOTIFICATION
+    // ==========================================
+
+    if (
+        diff <= 0 &&
+        !gr.u_expiry_notification_sent
+    ) {
+
+        gs.eventQueue(
+            'certificate.expired.notification',
+            gr,
+            recipients,
+            ''
+        );
+
+        gr.u_expiry_notification_sent = true;
+        gr.update();
+    }
+}
+
+
+]]></script>
+<sys_class_name>sysauto_script</sys_class_name>
+<sys_created_by>admin</sys_created_by>
+<sys_created_on>2026-12-15 22:25:47</sys_created_on>
+<sys_id>dc1a7c3fc3c9d310ee41f7fdd40131cb</sys_id>
+<sys_mod_count>1</sys_mod_count>
+<sys_name>Reminder Certificate Notification</sys_name>
+<sys_package display_value="Global" source="global">global</sys_package>
+<sys_policy/>
+<sys_scope display_value="Global">global</sys_scope>
+<sys_update_name>sysauto_script_dc1a7c3fc3c9d310ee41f7fdd40131cb</sys_update_name>
+<sys_updated_by>admin</sys_updated_by>
+<sys_updated_on>2026-12-15 22:26:07</sys_updated_on>
+<time_zone/>
+<upgrade_safe>false</upgrade_safe>
+</sysauto_script>
+</unload>
